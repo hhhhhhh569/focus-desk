@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Focus Desk · 专注小桌</title>
+<style>
+  :root {
+    --bg: #10131a;
+    --panel: #171b24;
+    --line: #262c3a;
+    --text: #e6e9f0;
+    --muted: #8b93a7;
+    --accent: #5b8cff;
+    --accent-dim: #2a3a63;
+    --ok: #35c46b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(900px 500px at 20% 0%, #1b2233 0%, var(--bg) 60%);
+    color: var(--text);
+    font-family: -apple-system, "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+    display: flex;
+    justify-content: center;
+    padding: 32px 16px 64px;
+  }
+  .wrap { width: 100%; max-width: 720px; }
+  header { margin-bottom: 24px; }
+  h1 {
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: .5px;
+    margin: 0 0 6px;
+  }
+  .sub { color: var(--muted); font-size: 13px; }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 16px;
+  }
+
+  /* ---------- 计时器 ---------- */
+  .timer-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+  }
+  .ring-wrap { position: relative; width: 220px; height: 220px; }
+  .ring-wrap svg { transform: rotate(-90deg); }
+  .ring-bg { fill: none; stroke: var(--accent-dim); stroke-width: 10; }
+  .ring-fg {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 10;
+    stroke-linecap: round;
+    transition: stroke-dashoffset .35s linear, stroke .3s ease;
+  }
+  .ring-fg.break { stroke: var(--ok); }
+  .time {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .time strong {
+    font-size: 42px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 1px;
+  }
+  .time span { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  .btns { display: flex; gap: 10px; }
+  button {
+    cursor: pointer;
+    border: 1px solid var(--line);
+    background: #1d2230;
+    color: var(--text);
+    font-size: 14px;
+    padding: 10px 22px;
+    border-radius: 10px;
+    font-family: inherit;
+    transition: .18s;
+  }
+  button:hover { background: #242a3a; }
+  button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    font-weight: 600;
+  }
+  button.primary:hover { filter: brightness(1.1); }
+
+  .stats {
+    display: flex;
+    gap: 28px;
+    font-size: 13px;
+    color: var(--muted);
+    border-top: 1px solid var(--line);
+    padding-top: 16px;
+    width: 100%;
+    justify-content: center;
+  }
+  .stats b { color: var(--text); font-size: 16px; margin-left: 4px; }
+
+  /* ---------- 任务 ---------- */
+  .task-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 14px;
+  }
+  h2 { font-size: 15px; font-weight: 600; margin: 0; }
+  .counter { font-size: 12px; color: var(--muted); }
+
+  .input-row { display: flex; gap: 8px; margin-bottom: 14px; }
+  input[type="text"] {
+    flex: 1;
+    background: #12161f;
+    border: 1px solid var(--line);
+    color: var(--text);
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-family: inherit;
+    outline: none;
+  }
+  input[type="text"]:focus { border-color: var(--accent); }
+
+  ul { list-style: none; margin: 0; padding: 0; }
+  li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 4px;
+    border-bottom: 1px solid var(--line);
+    font-size: 14px;
+  }
+  li:last-child { border-bottom: none; }
+  li.done .label { color: var(--muted); text-decoration: line-through; }
+  .check {
+    width: 18px; height: 18px;
+    border: 1.5px solid var(--line);
+    border-radius: 5px;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    color: transparent;
+    transition: .15s;
+  }
+  li.done .check {
+    background: var(--ok);
+    border-color: var(--ok);
+    color: #fff;
+  }
+  .label { flex: 1; word-break: break-word; }
+  .del {
+    opacity: 0;
+    border: none;
+    background: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 16px;
+    padding: 0 6px;
+    transition: .15s;
+  }
+  li:hover .del { opacity: 1; }
+  .del:hover { color: #ff6b6b; }
+  .empty { color: var(--muted); font-size: 13px; padding: 16px 0; text-align: center; }
+  footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 24px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Focus Desk · 专注小桌</h1>
+    <p class="sub">25 分钟专注，5 分钟休息。数据只存在你这台电脑上。</p>
+  </header>
+
+  <section class="card timer-box">
+    <div class="ring-wrap">
+      <svg width="220" height="220">
+        <circle class="ring-bg" cx="110" cy="110" r="98"></circle>
+        <circle id="ring" class="ring-fg" cx="110" cy="110" r="98"></circle>
+      </svg>
+      <div class="time">
+        <strong id="clock">25:00</strong>
+        <span id="phase">专注中</span>
+      </div>
+    </div>
+    <div class="btns">
+      <button id="toggle" class="primary">开始</button>
+      <button id="reset">重置</button>
+    </div>
+    <div class="stats">
+      <div>今日番茄<b id="count">0</b></div>
+      <div>累计专注<b id="minutes">0</b> 分钟</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="task-head">
+      <h2>今日任务</h2>
+      <span class="counter" id="taskCount">0 / 0 完成</span>
+    </div>
+    <div class="input-row">
+      <input type="text" id="taskInput" placeholder="写一件今天要做的事，回车添加" maxlength="80" />
+      <button id="addBtn">添加</button>
+    </div>
+    <ul id="taskList"></ul>
+  </section>
+
+  <footer>单文件 · 零依赖 · 数据保存在 localStorage</footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- 常量 ---------- */
+  var FOCUS_SEC = 25 * 60;
+  var BREAK_SEC = 5 * 60;
+  var CIRC = 2 * Math.PI * 98;
+
+  var KEY_STATS = "focusdesk.stats";   // { date: "2026-12-05", count: 3 }
+  var KEY_TASKS = "focusdesk.tasks";   // [{ id, text, done }]
+
+  /* ---------- 元素 ---------- */
+  var ring = document.getElementById("ring");
+  var clock = document.getElementById("clock");
+  var phaseEl = document.getElementById("phase");
+  var toggleBtn = document.getElementById("toggle");
+  var resetBtn = document.getElementById("reset");
+  var countEl = document.getElementById("count");
+  var minutesEl = document.getElementById("minutes");
+  var taskInput = document.getElementById("taskInput");
+  var addBtn = document.getElementById("addBtn");
+  var taskList = document.getElementById("taskList");
+  var taskCount = document.getElementById("taskCount");
+
+  ring.style.strokeDasharray = CIRC;
+  ring.style.strokeDashoffset = 0;
+
+  /* ---------- 状态 ---------- */
+  var phase = "focus";          // focus | break
+  var remain = FOCUS_SEC;
+  var running = false;
+  var timerId = null;
+
+  var stats = loadStats();
+  var tasks = loadTasks();
+
+  /* ---------- 存储 ---------- */
+  function todayKey() {
+    var d = new Date();
+    var m = String(d.getMonth() + 1).padStart(2, "0");
+    var day = String(d.getDate()).padStart(2, "0");
+    return d.getFullYear() + "-" + m + "-" + day;
+  }
+
+  function loadStats() {
+    var raw = null;
+    try { raw = JSON.parse(localStorage.getItem(KEY_STATS)); } catch (e) { raw = null; }
+    if (!raw || raw.date !== todayKey()) return { date: todayKey(), count: 0 };
+    return raw;
+  }
+
+  function saveStats() {
+    try { localStorage.setItem(KEY_STATS, JSON.stringify(stats)); } catch (e) {}
+  }
+
+  function loadTasks() {
+    var raw = null;
+    try { raw = JSON.parse(localStorage.getItem(KEY_TASKS)); } catch (e) { raw = null; }
+    if (!Array.isArray(raw)) return [];
+    return raw.filter(function (t) { return t && typeof t.text === "string"; });
+  }
+
+  function saveTasks() {
+    try { localStorage.setItem(KEY_TASKS, JSON.stringify(tasks)); } catch (e) {}
+  }
+
+  /* ---------- 渲染计时 ---------- */
+  function fmt(sec) {
+    var m = Math.floor(sec / 60);
+    var s = sec % 60;
+    return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+  }
+
+  function totalSec() { return phase === "focus" ? FOCUS_SEC : BREAK_SEC; }
+
+  function renderTimer() {
+    clock.textContent = fmt(remain);
+    var ratio = remain / totalSec();
+    ring.style.strokeDashoffset = CIRC * (1 - ratio);
+    ring.classList.toggle("break", phase === "break");
+    phaseEl.textContent = phase === "focus"
+      ? (running ? "专注中" : "已暂停")
+      : (running ? "休息中" : "已暂停");
+    toggleBtn.textContent = running ? "暂停" : (remain === totalSec() ? "开始" : "继续");
+    countEl.textContent = stats.count;
+    minutesEl.textContent = stats.count * 25;
+  }
+
+  /* ---------- 计时逻辑 ---------- */
+  function tick() {
+    if (remain > 0) {
+      remain -= 1;
+      renderTimer();
+      return;
+    }
+    // 一轮结束
+    stop();
+    if (phase === "focus") {
+      stats.count += 1;
+      saveStats();
+      phase = "break";
+      remain = BREAK_SEC;
+      notify("专注完成！休息 5 分钟 ☕");
+    } else {
+      phase = "focus";
+      remain = FOCUS_SEC;
+      notify("休息结束，继续加油 💪");
+    }
+    renderTimer();
+    start(); // 自动进入下一阶段，不用手动点
+  }
+
+  function start() {
+    if (running) return;
+    running = true;
+    timerId = setInterval(tick, 1000);
+    renderTimer();
+  }
+
+  function stop() {
+    running = false;
+    if (timerId) { clearInterval(timerId); timerId = null; }
+    renderTimer();
+  }
+
+  function reset() {
+    stop();
+    phase = "focus";
+    remain = FOCUS_SEC;
+    renderTimer();
+  }
+
+  function notify(msg) {
+    // 页面标题闪一下，不打断当前视图
+    var base = document.title;
+    document.title = "🔔 " + msg;
+    setTimeout(function () { document.title = base; }, 4000);
+    if (document.hidden && window.Notification && Notification.permission === "granted") {
+      try { new Notification("Focus Desk", { body: msg }); } catch (e) {}
+    }
+  }
+
+  toggleBtn.addEventListener("click", function () {
+    running ? stop() : start();
+  });
+  resetBtn.addEventListener("click", reset);
+
+  /* ---------- 任务 ---------- */
+  function renderTasks() {
+    taskList.innerHTML = "";
+    if (tasks.length === 0) {
+      var li = document.createElement("li");
+      li.className = "empty";
+      li.textContent = "还没有任务，先写一件最简单的。";
+      taskList.appendChild(li);
+    } else {
+      tasks.forEach(function (t) {
+        var li = document.createElement("li");
+        if (t.done) li.className = "done";
+
+        var check = document.createElement("div");
+        check.className = "check";
+        check.textContent = "✓";
+        check.addEventListener("click", function () {
+          t.done = !t.done;
+          saveTasks();
+          renderTasks();
+        });
+
+        var label = document.createElement("div");
+        label.className = "label";
+        label.textContent = t.text;
+
+        var del = document.createElement("button");
+        del.className = "del";
+        del.textContent = "×";
+        del.title = "删除";
+        del.addEventListener("click", function () {
+          tasks = tasks.filter(function (x) { return x.id !== t.id; });
+          saveTasks();
+          renderTasks();
+        });
+
+        li.appendChild(check);
+        li.appendChild(label);
+        li.appendChild(del);
+        taskList.appendChild(li);
+      });
+    }
+    var done = tasks.filter(function (t) { return t.done; }).length;
+    taskCount.textContent = done + " / " + tasks.length + " 完成";
+  }
+
+  function addTask() {
+    var text = taskInput.value.trim();
+    if (!text) return;
+    tasks.push({ id: Date.now() + "-" + Math.random().toString(36).slice(2, 7), text: text, done: false });
+    taskInput.value = "";
+    saveTasks();
+    renderTasks();
+  }
+
+  addBtn.addEventListener("click", addTask);
+  taskInput.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") addTask();
+  });
+
+  /* ---------- 初始化 ---------- */
+  renderTimer();
+  renderTasks();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+# 系统
+Thumbs.db
+.DS_Store
+desktop.ini
+
+# 编辑器
+.vscode/
+.idea/
+*.swp
+*~
+
+# 依赖 / 构建产物（当前项目用不到，先备着）
+node_modules/
+dist/
+build/
+
+# 日志
+*.log
